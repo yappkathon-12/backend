@@ -1,0 +1,10 @@
+// 모델을 바꾼 뒤 `npx prisma migrate dev --create-only --name <이름>`으로 마이그레이션 SQL을 만든다. 절차는 AGENTS.md 참고.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
