@@ -11,6 +11,8 @@ export interface Member {
 
 /** 멤버·is_open 검사에 쓰는 트리 접근 정보. 트리가 없으면 null. */
 export interface TreeAccessRow {
+  /** 트리 날짜 YYYY-MM-DD (일정 시각 계산용) */
+  date: string;
   isMember: boolean;
   isOwner: boolean;
   isOpen: boolean;

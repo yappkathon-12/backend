@@ -8,6 +8,8 @@ import {
 
 export interface TreeAccess {
   treeId: string;
+  /** 트리 날짜 YYYY-MM-DD */
+  date: string;
   isOwner: boolean;
   isOpen: boolean;
 }
@@ -25,7 +27,7 @@ export class TreeAccessService {
     const row = await this.members.findAccess(treeId, userId);
     if (!row) throw new TreeNotFoundError();
     if (!row.isMember) throw new NotMemberError();
-    return { treeId, isOwner: row.isOwner, isOpen: row.isOpen };
+    return { treeId, date: row.date, isOwner: row.isOwner, isOpen: row.isOpen };
   }
 
   /** 쓰기: 멤버 + 아직 읽기 전용이 아님. 아니면 TREE_CLOSED(403) */
