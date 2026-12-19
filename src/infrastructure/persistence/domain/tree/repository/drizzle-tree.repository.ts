@@ -15,6 +15,7 @@ import {
 import { treeEndsAt } from '../../../../../core/domain/tree/service/tree-policy.js';
 import type { Database, Transaction } from '../../../support/database.js';
 import { members } from '../../member/entity/member.entity.js';
+import { records } from '../../record/entity/record.entity.js';
 import { treeProgress } from '../entity/tree-progress.entity.js';
 import { trees } from '../entity/tree.entity.js';
 
@@ -31,6 +32,7 @@ const treeColumns = {
   isOpen: sql<boolean>`now() < ${trees.endsAt}`,
   memberCount: sql<number>`(select count(*)::int from ${members} where ${members.treeId} = ${trees.id})`,
   starOn: sql<boolean>`coalesce((select bool_or(${treeProgress.starOn}) from ${treeProgress} where ${treeProgress.treeId} = ${trees.id}), false)`,
+  ornamentCount: sql<number>`(select count(*)::int from ${records} where ${records.treeId} = ${trees.id})`,
 };
 
 @Injectable()
