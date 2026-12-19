@@ -1,4 +1,7 @@
-import type { Member } from '../../../../../core/domain/member/repository/member.repository.js';
+import type {
+  Member,
+  MemberProgress,
+} from '../../../../../core/domain/member/repository/member.repository.js';
 import {
   ORNAMENT_COLORS,
   ORNAMENT_SHAPES,
@@ -11,6 +14,8 @@ export interface MemberResponse {
   ornament: Ornament;
   isOwner: boolean;
   joinedAt: string;
+  /** 범례: 완료 수(doneCount), 완주 배지(finished) */
+  progress: MemberProgress;
 }
 
 export interface MemberListResponse {
@@ -26,6 +31,7 @@ export function toMemberResponse(member: Member): MemberResponse {
     ornament: member.ornament,
     isOwner: member.isOwner,
     joinedAt: member.joinedAt.toISOString(),
+    progress: member.progress,
   };
 }
 

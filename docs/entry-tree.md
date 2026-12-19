@@ -24,42 +24,59 @@
 
 ## API
 
-| 메서드 | 경로 | 설명 |
-| --- | --- | --- |
-| GET | `/health` | 헬스체크 (공개) |
-| GET | `/me` | 내 세션·프로필. `profile: null` 이면 닉네임 입력 화면으로 |
-| PUT | `/me` | 닉네임 설정·수정 `{ nickname }` (2~10자) |
-| POST | `/trees` | 트리 만들기 `{ name (1~20자), date: "YYYY-12-24" \| "YYYY-12-25" }` |
-| GET | `/trees` | 내가 참여한 트리 목록 |
-| GET | `/trees/:treeId` | 트리 홈 (멤버만): 트리 + 멤버(범례) + 나 |
-| GET | `/trees/:treeId/members` | 멤버 목록 + 오너먼트 팔레트 |
-| PATCH | `/trees/:treeId/members/me/ornament` | 내 오너먼트 변경 `{ color, shape }` |
-| GET | `/invites/:code` | 초대 미리보기 (비로그인 가능). 이미 참여했으면 `joinedTreeId` |
-| POST | `/invites/:code/join` | 참여하기. 이미 멤버면 `joined: false` |
+| 메서드 | 경로                                 | 설명                                                                |
+| ------ | ------------------------------------ | ------------------------------------------------------------------- |
+| GET    | `/health`                            | 헬스체크 (공개)                                                     |
+| GET    | `/me`                                | 내 세션·프로필. `profile: null` 이면 닉네임 입력 화면으로           |
+| PUT    | `/me`                                | 닉네임 설정·수정 `{ nickname }` (2~10자)                            |
+| POST   | `/trees`                             | 트리 만들기 `{ name (1~20자), date: "YYYY-12-24" \| "YYYY-12-25" }` |
+| GET    | `/trees`                             | 내가 참여한 트리 목록                                               |
+| GET    | `/trees/:treeId`                     | 트리 홈 (멤버만): 트리 + 멤버(범례·완주) + 나 + `starOn`            |
+| GET    | `/trees/:treeId/members`             | 멤버 목록 + 오너먼트 팔레트                                         |
+| PATCH  | `/trees/:treeId/members/me/ornament` | 내 오너먼트 변경 `{ color, shape }`                                 |
+| GET    | `/invites/:code`                     | 초대 미리보기 (비로그인 가능). 이미 참여했으면 `joinedTreeId`       |
+| POST   | `/invites/:code/join`                | 참여하기. 이미 멤버면 `joined: false`                               |
 
 에러 본문: `{ statusCode, code, message }`
 
-| code | 상태 | 의미 |
-| --- | --- | --- |
-| `PROFILE_REQUIRED` | 409 | 닉네임 없음 → `PUT /me` |
-| `TREE_NOT_FOUND` / `INVITE_NOT_FOUND` | 404 | |
-| `NOT_MEMBER` | 403 | |
-| `TREE_CLOSED` | 403 | 트리 날짜 다음 날 00:00 KST 이후 (읽기 전용) |
-| `TREE_FULL` | 409 | 8명 초과 |
-| `ORNAMENT_TAKEN` | 409 | 같은 트리에 같은 색+모양 |
-| `TREE_DATE_PASSED` | 400 | 이미 지난 날짜로 생성 |
+| code                                  | 상태 | 의미                                         |
+| ------------------------------------- | ---- | -------------------------------------------- |
+| `PROFILE_REQUIRED`                    | 409  | 닉네임 없음 → `PUT /me`                      |
+| `TREE_NOT_FOUND` / `INVITE_NOT_FOUND` | 404  |                                              |
+| `NOT_MEMBER`                          | 403  |                                              |
+| `TREE_CLOSED`                         | 403  | 트리 날짜 다음 날 00:00 KST 이후 (읽기 전용) |
+| `TREE_FULL`                           | 409  | 8명 초과                                     |
+| `ORNAMENT_TAKEN`                      | 409  | 같은 트리에 같은 색+모양                     |
+| `TREE_DATE_PASSED`                    | 400  | 이미 지난 날짜로 생성                        |
 
 인증 실패는 `@nestjs/authentication` 의 401, 요청 형식 오류는 `StandardSchemaValidationPipe`(Zod)의 400.
 
+## 완주·별 (`tree_progress` 뷰)
+
+저장하지 않고 뷰 `tree_progress` 에서 매번 계산한다. 멤버마다 한 행이고, 일정을 하나도 안 넣은 멤버도 나온다.
+
+| 응답 필드                                               | 위치                              | 의미                                                                |
+| ------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------- |
+| `progress.confirmed`                                    | 멤버 (`members[]`, `me`)          | 타임테이블 확정 여부 → `false` 면 "타임테이블을 확정해 주세요" 배너 |
+| `progress.doneCount`                                    | 멤버                              | 범례의 완료 수 (기록 있는 일정)                                     |
+| `progress.totalCount` / `skippedCount` / `plannedCount` | 멤버                              | 전체 / 건너뜀 / 예정 일정 수                                        |
+| `progress.finished`                                     | 멤버                              | 완주 배지: 확정 + 예정 일정 0개                                     |
+| `starOn`                                                | 트리 (`/trees`, `/trees/:treeId`) | 트리 꼭대기 별                                                      |
+
+- 별 조건: **확정한 멤버가 1명 이상이고 그 전원이 완주**. 미확정 멤버는 별 조건에서 뺀다 (기획서 미결정 사항 → 이렇게 결정).
+- 기록 삭제로 일정이 예정으로 돌아가거나, 미확정 멤버가 확정하면서 예정 일정이 생기면 별은 다시 꺼진다.
+- 프론트는 `schedule_items`·`records`·`timetables` Realtime 이벤트를 받으면 `GET /trees/:treeId` 를 다시 읽는다.
+- 뷰는 `security_invoker` 라 브라우저에서 직접 읽어도 RLS 가 적용된다 (`anon` 은 읽기 불가).
+
 ## 규칙이 지켜지는 곳
 
-| 규칙 | API | DB |
-| --- | --- | --- |
-| 최대 8명 | 트리 행 `for update` 잠금 후 인원 확인 | `members_enforce_limit` 트리거 |
-| 색+모양 중복 금지 | 자동 배정 `pickOrnament` | `unique(tree_id, color, shape)` |
-| 읽기 전용 | `TreeAccessService.assertWritable` | `is_open()` |
-| 이름·날짜 변경 금지 | 수정 API 없음 | `trees_before_write` 트리거 |
-| ends_at | `treeEndsAt()` | 트리거가 `date + 1일 00:00 KST` 로 계산 |
+| 규칙                | API                                    | DB                                      |
+| ------------------- | -------------------------------------- | --------------------------------------- |
+| 최대 8명            | 트리 행 `for update` 잠금 후 인원 확인 | `members_enforce_limit` 트리거          |
+| 색+모양 중복 금지   | 자동 배정 `pickOrnament`               | `unique(tree_id, color, shape)`         |
+| 읽기 전용           | `TreeAccessService.assertWritable`     | `is_open()`                             |
+| 이름·날짜 변경 금지 | 수정 API 없음                          | `trees_before_write` 트리거             |
+| ends_at             | `treeEndsAt()`                         | 트리거가 `date + 1일 00:00 KST` 로 계산 |
 
 RLS 는 읽기 정책만 있고 `anon`/`authenticated` 의 쓰기 권한은 회수했다. 쓰기는 API(DB 직결)만 한다.
 `members` 는 Realtime publication 에 추가되어 있다.

@@ -1,5 +1,18 @@
 import type { Ornament } from '../service/ornament.js';
 
+/** tree_progress 뷰의 멤버 한 행 (범례·완주 배지) */
+export interface MemberProgress {
+  /** 타임테이블을 확정했는지. 일정을 하나도 안 넣었으면 false */
+  confirmed: boolean;
+  totalCount: number;
+  /** 완료(기록 있음) 수 — 범례의 "완료 수" */
+  doneCount: number;
+  skippedCount: number;
+  plannedCount: number;
+  /** 완주 배지: 확정 + 예정 일정 0개 */
+  finished: boolean;
+}
+
 export interface Member {
   treeId: string;
   userId: string;
@@ -7,6 +20,7 @@ export interface Member {
   ornament: Ornament;
   isOwner: boolean;
   joinedAt: Date;
+  progress: MemberProgress;
 }
 
 /** 멤버·is_open 검사에 쓰는 트리 접근 정보. 트리가 없으면 null. */

@@ -20,6 +20,8 @@ export interface TreeSummaryResponse {
   isOpen: boolean;
   memberCount: number;
   maxMembers: number;
+  /** 트리 꼭대기 별 */
+  starOn: boolean;
   createdAt: string;
 }
 
@@ -58,6 +60,7 @@ export function toTreeSummary(tree: Tree): TreeSummaryResponse {
     isOpen: tree.isOpen,
     memberCount: tree.memberCount,
     maxMembers: MAX_MEMBERS,
+    starOn: tree.starOn,
     createdAt: tree.createdAt.toISOString(),
   };
 }

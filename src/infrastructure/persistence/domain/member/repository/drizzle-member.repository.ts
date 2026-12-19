@@ -10,6 +10,7 @@ import {
 import type { Ornament } from '../../../../../core/domain/member/service/ornament.js';
 import type { Database, Transaction } from '../../../support/database.js';
 import { hasPgCode, PG_UNIQUE_VIOLATION } from '../../../support/pg-error.js';
+import { treeProgress } from '../../tree/entity/tree-progress.entity.js';
 import { trees } from '../../tree/entity/tree.entity.js';
 import { profiles } from '../../user/entity/profile.entity.js';
 import { members } from '../entity/member.entity.js';
@@ -79,10 +80,26 @@ async function selectMembers(
       shape: members.ornamentShape,
       isOwner: sql<boolean>`${trees.ownerId} = ${members.userId}`,
       joinedAt: members.joinedAt,
+      progress: {
+        confirmed: treeProgress.confirmed,
+        totalCount: treeProgress.totalCount,
+        doneCount: treeProgress.doneCount,
+        skippedCount: treeProgress.skippedCount,
+        plannedCount: treeProgress.plannedCount,
+        finished: treeProgress.finished,
+      },
     })
     .from(members)
     .innerJoin(profiles, eq(profiles.id, members.userId))
     .innerJoin(trees, eq(trees.id, members.treeId))
+    // 뷰는 멤버마다 한 행을 만든다
+    .innerJoin(
+      treeProgress,
+      and(
+        eq(treeProgress.treeId, members.treeId),
+        eq(treeProgress.userId, members.userId),
+      ),
+    )
     .where(where)
     .orderBy(asc(members.joinedAt));
   return rows.map(({ color, shape, ...rest }) => ({
