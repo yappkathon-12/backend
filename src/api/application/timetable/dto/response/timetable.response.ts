@@ -2,33 +2,37 @@ import type {
   ScheduleItem,
   Timetable,
 } from '../../../../../core/domain/timetable/repository/timetable.repository.js';
+import { z } from 'zod';
+import { dateTime } from '../../../../support/rest/date-time.js';
 import {
-  type ScheduleStatus,
+  SCHEDULE_STATUSES,
   toStartTime,
 } from '../../../../../core/domain/timetable/service/schedule-policy.js';
 
-export interface ScheduleItemResponse {
-  id: string;
-  userId: string;
-  /** KST HH:MM */
-  startTime: string;
-  startAt: string;
-  title: string;
-  place: string | null;
-  memo: string | null;
-  status: ScheduleStatus;
-  /** 기록이 있으면 그 id */
-  recordId: string | null;
-}
+export const scheduleItemResponseSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  startTime: z.string().describe('KST HH:MM'),
+  startAt: dateTime(),
+  title: z.string(),
+  place: z.string().nullable(),
+  memo: z.string().nullable(),
+  status: z.enum(SCHEDULE_STATUSES),
+  recordId: z.string().nullable().describe('기록이 있으면 그 id'),
+});
 
-export interface TimetableResponse {
-  userId: string;
-  /** null 이면 미확정 */
-  confirmedAt: string | null;
-  items: ScheduleItemResponse[];
-}
+export const timetableResponseSchema = z.object({
+  userId: z.string(),
+  confirmedAt: dateTime().nullable().describe('null 이면 미확정'),
+  items: z.array(scheduleItemResponseSchema),
+});
 
-export function toScheduleItemResponse(item: ScheduleItem): ScheduleItemResponse {
+export type ScheduleItemResponse = z.infer<typeof scheduleItemResponseSchema>;
+export type TimetableResponse = z.infer<typeof timetableResponseSchema>;
+
+export function toScheduleItemResponse(
+  item: ScheduleItem,
+): ScheduleItemResponse {
   return {
     id: item.id,
     userId: item.userId,

@@ -11,3 +11,6 @@ coverage/
 *.tsbuildinfo
 
 /generated/prisma
+
+# npm run openapi 산출물 (API 문서 사이트)
+/site

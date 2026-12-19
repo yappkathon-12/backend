@@ -1,34 +1,41 @@
+import { z } from 'zod';
+import { dateTime } from '../../../../support/rest/date-time.js';
 import type { RecordDetail } from '../../../../../core/application/record/record.service.js';
-import type { PhotoUpload } from '../../../../../core/domain/record/repository/photo-storage.js';
 import type { RecordEntry } from '../../../../../core/domain/record/repository/record.repository.js';
 import { toStartTime } from '../../../../../core/domain/timetable/service/schedule-policy.js';
 
-/** 트리 뷰 오너먼트 하나 (사진은 상세에서만 불러온다) */
-export interface RecordSummaryResponse {
-  id: string;
-  itemId: string;
-  userId: string;
-  nickname: string;
-  itemTitle: string;
-  /** KST HH:MM */
-  startTime: string;
-  ornamentSlot: number;
-  hasPhoto: boolean;
-  createdAt: string;
-}
+export const recordSummaryResponseSchema = z
+  .object({
+    id: z.string(),
+    itemId: z.string(),
+    userId: z.string(),
+    nickname: z.string(),
+    itemTitle: z.string(),
+    startTime: z.string().describe('KST HH:MM'),
+    ornamentSlot: z.number().int(),
+    hasPhoto: z.boolean(),
+    createdAt: dateTime(),
+  })
+  .describe('트리 뷰 오너먼트 하나 (사진은 상세에서만 불러온다)');
 
-export interface RecordDetailResponse extends RecordSummaryResponse {
-  body: string | null;
-  /** 1시간짜리 signed URL */
-  photoUrl: string | null;
-  photoPath: string | null;
-  updatedAt: string;
-}
+export const recordDetailResponseSchema = recordSummaryResponseSchema.extend({
+  body: z.string().nullable(),
+  photoUrl: z.string().nullable().describe('1시간짜리 signed URL'),
+  photoPath: z.string().nullable(),
+  updatedAt: dateTime(),
+});
 
-export interface PhotoUploadResponse extends PhotoUpload {
-  /** 기록 등록·수정 때 photoPath 로 보낸다 */
-  path: string;
-}
+export const photoUploadResponseSchema = z.object({
+  path: z.string().describe('기록 등록·수정 때 photoPath 로 보낸다'),
+  uploadUrl: z.string().describe('이 주소로 PUT 하면 된다'),
+  token: z
+    .string()
+    .describe('supabase-js uploadToSignedUrl(path, token, file) 용'),
+});
+
+export type RecordSummaryResponse = z.infer<typeof recordSummaryResponseSchema>;
+export type RecordDetailResponse = z.infer<typeof recordDetailResponseSchema>;
+export type PhotoUploadResponse = z.infer<typeof photoUploadResponseSchema>;
 
 export function toRecordSummary(record: RecordEntry): RecordSummaryResponse {
   return {
