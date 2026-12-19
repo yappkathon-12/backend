@@ -155,12 +155,10 @@ async function addMember(
     .where(eq(members.treeId, treeId));
   const ornament = pickOrnament(taken);
   if (!ornament) throw new TreeFullError();
-  await tx
-    .insert(members)
-    .values({
-      treeId,
-      userId,
-      ornamentColor: ornament.color,
-      ornamentShape: ornament.shape,
-    });
+  await tx.insert(members).values({
+    treeId,
+    userId,
+    ornamentColor: ornament.color,
+    ornamentShape: ornament.shape,
+  });
 }

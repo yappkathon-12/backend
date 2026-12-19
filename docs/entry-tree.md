@@ -5,8 +5,13 @@
 ## 준비
 
 1. Supabase 대시보드 → Authentication → **Anonymous sign-ins 켜기**
-2. `supabase/migrations/20261219000000_entry_tree.sql` 적용 (`supabase db push` 또는 SQL 에디터)
-3. `.env.example` → `.env` 복사 후 `DATABASE_URL`, `SUPABASE_URL`, `CORS_ORIGIN` 채우기
+2. 스키마는 `prisma/schema.prisma` + `prisma/migrations/20261219060000_entry_tree/migration.sql`.
+   `main` 에 머지되면 CI 가 `prisma migrate deploy` 로 운영 DB 에 적용한다 (AGENTS.md "DB 마이그레이션 (Prisma)").
+   SQL 에디터로 직접 적용하지 않는다.
+   - migration.sql 1부는 `prisma migrate diff` 생성분, 2부는 Prisma 가 표현 못 하는 체크 제약·트리거·RLS 를 직접 적은 것.
+   - 앱 쿼리는 Drizzle 엔티티(`src/infrastructure/persistence/domain/*/entity`)를 쓰므로, 컬럼을 바꾸면 `schema.prisma` 와 엔티티를 같이 고친다.
+3. `.env.example` → `.env` 복사 후 `DATABASE_URL`(6543), `DIRECT_URL`(5432), `SUPABASE_URL`, `CORS_ORIGIN` 채우기.
+   Vercel 의 Supabase 연동 변수명과 다르니 `DATABASE_URL` = `POSTGRES_URL`, `SUPABASE_URL` = `NEXT_PUBLIC_SUPABASE_URL` 로 넣는다.
 
 ## 로그인 (닉네임 = 익명 세션)
 

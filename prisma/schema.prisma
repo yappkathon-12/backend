@@ -8,3 +8,61 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------------------------------------------------------------------
+// A 도메인: 진입·트리 (profiles, trees, members)
+// 체크 제약·트리거·RLS·헬퍼 함수는 Prisma 가 표현하지 못해 migration.sql 에 직접 적었다.
+// 앱 쿼리는 Drizzle 엔티티(src/infrastructure/persistence/domain/*/entity)를 쓰므로 둘을 같이 고친다.
+// ---------------------------------------------------------------------
+
+/// 닉네임(익명 세션) 사용자. id = auth.users.id. 익명 가입 시 auth.users 트리거가 만든다.
+model Profile {
+  id        String   @id @db.Uuid
+  /// 2~10자
+  nickname  String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  ownedTrees  Tree[]
+  memberships Member[]
+
+  @@map("profiles")
+}
+
+model Tree {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 1~20자. 생성 후 변경 불가(트리거)
+  name       String
+  /// 12-24 또는 12-25. 생성 후 변경 불가(트리거)
+  date       DateTime @db.Date
+  /// date 다음 날 00:00 KST. 트리거가 계산한다. 이후 읽기 전용
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(6)
+  /// 8자 랜덤
+  inviteCode String   @unique @map("invite_code")
+  ownerId    String   @map("owner_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner   Profile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members Member[]
+
+  @@index([ownerId])
+  @@map("trees")
+}
+
+/// 트리 멤버(방장 포함 최대 8명, 트리거). 색+모양 조합은 트리 안에서 유일.
+model Member {
+  treeId        String   @map("tree_id") @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  /// red, green, gold, blue, purple, pink, silver, white
+  ornamentColor String   @map("ornament_color")
+  /// ball, star, bell, heart
+  ornamentShape String   @map("ornament_shape")
+  joinedAt      DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  tree Tree    @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([treeId, userId])
+  @@unique([treeId, ornamentColor, ornamentShape])
+  @@index([userId])
+  @@map("members")
+}
