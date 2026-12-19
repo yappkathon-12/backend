@@ -44,6 +44,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # 운영 배포 직전에 머지된 마이그레이션을 운영 DB에 적용한다. 실패하면 배포하지 않는다.
+      - if: env.TARGET == 'production'
+        run: npm ci && npx prisma migrate deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
       - run: npm install -g vercel@69.5.1
       - run: vercel pull --yes --environment=$TARGET
       - run: vercel build ${{ env.TARGET == 'production' && '--prod' || '' }}
