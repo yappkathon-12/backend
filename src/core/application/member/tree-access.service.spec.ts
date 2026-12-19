@@ -25,6 +25,7 @@ describe('TreeAccessService', () => {
 
   it('멤버가 아니면 NotMemberError', async () => {
     const service = serviceWith({
+      date: '2099-12-24',
       isMember: false,
       isOwner: false,
       isOpen: true,
@@ -36,6 +37,7 @@ describe('TreeAccessService', () => {
 
   it('읽기 전용 트리는 읽기는 되고 쓰기는 TreeClosedError', async () => {
     const service = serviceWith({
+      date: '2099-12-24',
       isMember: true,
       isOwner: false,
       isOpen: false,

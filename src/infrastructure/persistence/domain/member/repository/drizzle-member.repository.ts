@@ -26,6 +26,7 @@ export class DrizzleMemberRepository extends MemberRepository {
   ): Promise<TreeAccessRow | null> {
     const [row] = await this.db
       .select({
+        date: trees.date,
         isMember: sql<boolean>`exists (select 1 from ${members} where ${members.treeId} = ${trees.id} and ${members.userId} = ${userId})`,
         isOwner: sql<boolean>`${trees.ownerId} = ${userId}`,
         isOpen: sql<boolean>`now() < ${trees.endsAt}`,

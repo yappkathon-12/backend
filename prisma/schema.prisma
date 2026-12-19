@@ -24,6 +24,8 @@ model Profile {
 
   ownedTrees  Tree[]
   memberships Member[]
+  records     Record[]
+  comments    Comment[]
 
   @@map("profiles")
 }
@@ -41,8 +43,11 @@ model Tree {
   ownerId    String   @map("owner_id") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  owner   Profile  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  members Member[]
+  owner         Profile        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members       Member[]
+  scheduleItems ScheduleItem[]
+  records       Record[]
+  comments      Comment[]
 
   @@index([ownerId])
   @@map("trees")
@@ -58,11 +63,101 @@ model Member {
   ornamentShape String   @map("ornament_shape")
   joinedAt      DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
 
-  tree Tree    @relation(fields: [treeId], references: [id], onDelete: Cascade)
-  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tree      Tree       @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  user      Profile    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  timetable Timetable?
 
   @@id([treeId, userId])
   @@unique([treeId, ornamentColor, ornamentShape])
   @@index([userId])
   @@map("members")
+}
+
+// ---------------------------------------------------------------------
+// B 도메인: 일정·기록 (timetables, schedule_items, records, comments)
+// tree_id 를 중복으로 두는 이유: RLS 판단과 Realtime 필터를 조인 없이 하려고.
+// 체크 제약·트리거·RLS 는 migration.sql 2부에 직접 적었다.
+// ---------------------------------------------------------------------
+
+/// 멤버당 하나. 첫 일정을 넣을 때 만든다. confirmed_at 이 null 이면 미확정(본인만 봄).
+model Timetable {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  treeId      String    @map("tree_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(6)
+
+  member Member         @relation(fields: [treeId, userId], references: [treeId, userId], onDelete: Cascade)
+  items  ScheduleItem[]
+
+  @@unique([treeId, userId])
+  @@map("timetables")
+}
+
+/// 타임테이블당 최대 10개(트리거). 같은 시작 시각은 둘 수 없다.
+model ScheduleItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  timetableId String   @map("timetable_id") @db.Uuid
+  /// 트리거가 timetables.tree_id 로 채운다
+  treeId      String   @map("tree_id") @db.Uuid
+  /// 트리 날짜 + 시작 시각(KST), 10분 단위
+  startAt     DateTime @map("start_at") @db.Timestamptz(6)
+  /// 1~20자
+  title       String
+  /// 30자 이내
+  place       String?
+  /// 50자 이내
+  memo        String?
+  /// planned, done, skipped. done 은 기록 트리거만 바꾼다
+  status      String   @default("planned")
+
+  timetable Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  tree      Tree      @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  record    Record?
+
+  @@unique([timetableId, startAt])
+  @@index([treeId])
+  @@map("schedule_items")
+}
+
+/// 기록 = 트리에 걸린 오너먼트 하나. 일정당 하나.
+model Record {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId       String   @unique @map("item_id") @db.Uuid
+  /// 트리거가 schedule_items.tree_id 로 채운다
+  treeId       String   @map("tree_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  /// 300자 이내. body 와 photo_path 중 하나 이상
+  body         String?
+  /// record-photos 버킷 경로 {tree_id}/{user_id}/{uuid}.jpg
+  photoPath    String?  @map("photo_path")
+  /// 트리 위 오너먼트 자리. 트리거가 비어 있는 가장 작은 번호(1부터)를 준다
+  ornamentSlot Int      @default(0) @map("ornament_slot")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  item     ScheduleItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tree     Tree         @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  user     Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@unique([treeId, ornamentSlot])
+  @@map("records")
+}
+
+model Comment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recordId  String   @map("record_id") @db.Uuid
+  treeId    String   @map("tree_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// 1~200자
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  record Record  @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  tree   Tree    @relation(fields: [treeId], references: [id], onDelete: Cascade)
+  user   Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([recordId])
+  @@index([treeId])
+  @@map("comments")
 }
