@@ -22,6 +22,9 @@ export const treeSummaryResponseSchema = z.object({
   isOpen: z.boolean(),
   memberCount: z.number().int(),
   maxMembers: z.number().int(),
+  starOn: z
+    .boolean()
+    .describe('트리 꼭대기 별: 확정한 멤버가 1명 이상이고 그 전원이 완주'),
   createdAt: dateTime(),
 });
 
@@ -69,6 +72,7 @@ export function toTreeSummary(tree: Tree): TreeSummaryResponse {
     isOpen: tree.isOpen,
     memberCount: tree.memberCount,
     maxMembers: MAX_MEMBERS,
+    starOn: tree.starOn,
     createdAt: tree.createdAt.toISOString(),
   };
 }

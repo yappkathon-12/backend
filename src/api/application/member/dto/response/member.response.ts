@@ -6,6 +6,19 @@ import {
   ORNAMENT_SHAPES,
 } from '../../../../../core/domain/member/service/ornament.js';
 
+export const memberProgressSchema = z
+  .object({
+    confirmed: z
+      .boolean()
+      .describe('타임테이블 확정 여부. 일정을 하나도 안 넣었으면 false'),
+    totalCount: z.number().int(),
+    doneCount: z.number().int().describe('범례의 완료 수 (기록 있는 일정)'),
+    skippedCount: z.number().int(),
+    plannedCount: z.number().int(),
+    finished: z.boolean().describe('완주 배지: 확정 + 예정 일정 0개'),
+  })
+  .describe('tree_progress 뷰의 멤버 진행 상황');
+
 export const memberResponseSchema = z.object({
   userId: z.string(),
   nickname: z.string(),
@@ -15,6 +28,7 @@ export const memberResponseSchema = z.object({
   }),
   isOwner: z.boolean(),
   joinedAt: dateTime(),
+  progress: memberProgressSchema,
 });
 
 export const memberListResponseSchema = z.object({
@@ -37,6 +51,7 @@ export function toMemberResponse(member: Member): MemberResponse {
     ornament: member.ornament,
     isOwner: member.isOwner,
     joinedAt: member.joinedAt.toISOString(),
+    progress: member.progress,
   };
 }
 

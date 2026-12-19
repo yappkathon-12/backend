@@ -10,6 +10,8 @@ export interface Tree {
   ownerId: string;
   isOpen: boolean;
   memberCount: number;
+  /** 트리 꼭대기 별: 확정한 멤버가 1명 이상이고 그 전원이 완주 (tree_progress) */
+  starOn: boolean;
   createdAt: Date;
 }
 
