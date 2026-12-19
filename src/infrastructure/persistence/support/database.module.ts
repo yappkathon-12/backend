@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { toPoolConfig } from './pg-connection.js';
 
 /**
  * Supabase Postgres (Transaction pooler, 6543).
@@ -14,13 +15,10 @@ import { Pool } from 'pg';
     DrizzleModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const connectionString = config.getOrThrow<string>('DATABASE_URL');
-        const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
         const pool = new Pool({
-          connectionString,
+          ...toPoolConfig(config.getOrThrow<string>('DATABASE_URL')),
           // 서버리스(Vercel)는 인스턴스가 많아지므로 인스턴스당 연결을 적게 둔다
           max: Number(config.get('DB_POOL_MAX') ?? 3),
-          ssl: isLocal ? undefined : { rejectUnauthorized: false },
         });
         return { db: drizzle({ client: pool }) };
       },
