@@ -56,3 +56,37 @@ jobs:
         run: echo "url=$(vercel deploy --prebuilt ${{ env.TARGET == 'production' && '--prod' || '' }})" >> "$GITHUB_OUTPUT"
       - run: |
           echo "Vercel $TARGET 배포: ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # 운영 배포가 성공한 main 커밋의 API 문서를 GitHub Pages 에 올린다. 문서는 운영 API 기준이다.
+  docs:
+    needs: deploy
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # 문서 생성은 DB·Supabase 에 연결하지 않는다. 닿지 않는 주소면 된다.
+      - run: npm run openapi -- site
+        env:
+          DATABASE_URL: postgresql://docs:docs@localhost:5432/docs
+          SUPABASE_URL: http://localhost:54321
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
