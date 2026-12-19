@@ -12,6 +12,8 @@ export interface Tree {
   memberCount: number;
   /** 트리 꼭대기 별: 확정한 멤버가 1명 이상이고 그 전원이 완주 (tree_progress) */
   starOn: boolean;
+  /** 트리에 걸린 오너먼트 수 (= 기록 수). OG 이미지용 */
+  ornamentCount: number;
   createdAt: Date;
 }
 

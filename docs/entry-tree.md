@@ -24,18 +24,18 @@
 
 ## API
 
-| 메서드 | 경로                                 | 설명                                                                |
-| ------ | ------------------------------------ | ------------------------------------------------------------------- |
-| GET    | `/health`                            | 헬스체크 (공개)                                                     |
-| GET    | `/me`                                | 내 세션·프로필. `profile: null` 이면 닉네임 입력 화면으로           |
-| PUT    | `/me`                                | 닉네임 설정·수정 `{ nickname }` (2~10자)                            |
-| POST   | `/trees`                             | 트리 만들기 `{ name (1~20자), date: "YYYY-12-24" \| "YYYY-12-25" }` |
-| GET    | `/trees`                             | 내가 참여한 트리 목록                                               |
-| GET    | `/trees/:treeId`                     | 트리 홈 (멤버만): 트리 + 멤버(범례·완주) + 나 + `starOn`            |
-| GET    | `/trees/:treeId/members`             | 멤버 목록 + 오너먼트 팔레트                                         |
-| PATCH  | `/trees/:treeId/members/me/ornament` | 내 오너먼트 변경 `{ color, shape }`                                 |
-| GET    | `/invites/:code`                     | 초대 미리보기 (비로그인 가능). 이미 참여했으면 `joinedTreeId`       |
-| POST   | `/invites/:code/join`                | 참여하기. 이미 멤버면 `joined: false`                               |
+| 메서드 | 경로                                 | 설명                                                                                                |
+| ------ | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| GET    | `/health`                            | 헬스체크 (공개)                                                                                     |
+| GET    | `/me`                                | 내 세션·프로필. `profile: null` 이면 닉네임 입력 화면으로                                           |
+| PUT    | `/me`                                | 닉네임 설정·수정 `{ nickname }` (2~10자)                                                            |
+| POST   | `/trees`                             | 트리 만들기 `{ name (1~20자), date: "YYYY-12-24" \| "YYYY-12-25" }`                                 |
+| GET    | `/trees`                             | 내가 참여한 트리 목록                                                                               |
+| GET    | `/trees/:treeId`                     | 트리 홈 (멤버만): 트리 + 멤버(범례·완주) + 나 + `starOn`                                            |
+| GET    | `/trees/:treeId/members`             | 멤버 목록 + 오너먼트 팔레트                                                                         |
+| PATCH  | `/trees/:treeId/members/me/ornament` | 내 오너먼트 변경 `{ color, shape }`                                                                 |
+| GET    | `/invites/:code`                     | 초대 미리보기 (비로그인 가능). 이미 참여했으면 `joinedTreeId`. OG 이미지용 `ornamentCount`·`starOn` |
+| POST   | `/invites/:code/join`                | 참여하기. 이미 멤버면 `joined: false`                                                               |
 
 에러 본문: `{ statusCode, code, message }`
 

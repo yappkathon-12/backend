@@ -29,6 +29,7 @@ const tree = {
   isOpen: true,
   memberCount: 2,
   starOn: false,
+  ornamentCount: 3,
   createdAt: new Date('2099-12-01T00:00:00Z'),
 };
 
@@ -45,11 +46,15 @@ describe('tree.response', () => {
     expect(res.me.progress).toEqual(detail.me.progress);
   });
 
-  it('초대 미리보기에는 별·진행 상황을 내보내지 않는다', () => {
+  it('초대 미리보기는 OG 이미지용 개수만 내보낸다 (초대코드·멤버·id 없음)', () => {
     const res = toInvitePreview({
       tree: { ...tree, starOn: true },
       joined: false,
     });
-    expect(res).not.toHaveProperty('starOn');
+    expect(res.ornamentCount).toBe(3);
+    expect(res.starOn).toBe(true);
+    expect(res).not.toHaveProperty('inviteCode');
+    expect(res).not.toHaveProperty('members');
+    expect(res).not.toHaveProperty('id');
   });
 });

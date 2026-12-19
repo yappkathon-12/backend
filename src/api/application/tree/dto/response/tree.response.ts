@@ -41,6 +41,11 @@ export const invitePreviewResponseSchema = z
     maxMembers: z.number().int(),
     isFull: z.boolean(),
     isOpen: z.boolean(),
+    ornamentCount: z
+      .number()
+      .int()
+      .describe('트리에 걸린 오너먼트 수 (OG 이미지용)'),
+    starOn: z.boolean().describe('트리 꼭대기 별 (OG 이미지용)'),
     joinedTreeId: z
       .string()
       .nullable()
@@ -48,7 +53,9 @@ export const invitePreviewResponseSchema = z
         '이미 참여했으면 트리 id (→ 트리 홈으로 바로 이동), 아니면 null',
       ),
   })
-  .describe('비멤버에게는 이름·날짜·인원수만');
+  .describe(
+    '비멤버·비로그인도 본다: 이름·날짜·인원수와 OG 이미지용 개수만 (기록 내용·멤버 정보 없음)',
+  );
 
 export const joinResponseSchema = z.object({
   tree: treeSummaryResponseSchema,
@@ -96,6 +103,8 @@ export function toInvitePreview({
     maxMembers: MAX_MEMBERS,
     isFull: tree.memberCount >= MAX_MEMBERS,
     isOpen: tree.isOpen,
+    ornamentCount: tree.ornamentCount,
+    starOn: tree.starOn,
     joinedTreeId: joined ? tree.id : null,
   };
 }
