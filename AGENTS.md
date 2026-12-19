@@ -29,5 +29,19 @@ Nest's packages are ESM only, and this project is ESM too: relative imports end 
 
 In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
 
+## DB 마이그레이션 (Prisma)
+
+스키마는 `prisma/schema.prisma`에, 마이그레이션 SQL은 `prisma/migrations/`에 둔다. `main`에 머지되면 CI `deploy` job이 Vercel 운영 배포 직전에 `prisma migrate deploy`로 운영 DB에 적용한다. 마이그레이션이 실패하면 배포도 하지 않는다.
+
+1. `main`을 최신으로 받는다. 남이 머지한 마이그레이션이 로컬에 없으면 Prisma가 DB 초기화(reset)를 요구한다.
+2. `prisma/schema.prisma`를 고친다.
+3. `npx prisma migrate dev --create-only --name <변경_이름>`으로 `prisma/migrations/<시각>_<변경_이름>/migration.sql`을 만든다. DB에는 적용되지 않는다. 생성된 SQL을 읽고, 필요하면 직접 고친다(데이터 옮기기, 컬럼 이름 바꾸기 등).
+4. SQL과 스키마 변경을 같은 PR로 올린다. 머지되면 운영 DB에 적용된다.
+
+- DB는 운영 하나뿐이다. Prisma가 reset을 물으면 절대 진행하지 않는다. 데이터가 전부 지워진다.
+- 이미 머지된 `migration.sql`은 고치지 않는다. 바꿀 게 있으면 새 마이그레이션을 만든다.
+- Supabase SQL Editor로 스키마를 직접 바꾸지 않는다. Prisma 기록과 실제 DB가 어긋난다.
+- `.env`에 `DIRECT_URL`(Session pooler, 5432)을 넣어야 Prisma CLI가 DB에 붙는다.
+
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 

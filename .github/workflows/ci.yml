@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:e2e
+
+  # Vercel 자동 Git 배포는 vercel.json에서 꺼 두고, 테스트를 통과한 커밋만 여기서 배포한다.
+  deploy:
+    needs: test
+    # 포크 PR에는 시크릿이 없으므로 배포하지 않는다.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: vercel-${{ github.event_name == 'push' && 'production' || github.ref }}
+      cancel-in-progress: ${{ github.event_name != 'push' }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # 운영 배포 직전에 머지된 마이그레이션을 운영 DB에 적용한다. 실패하면 배포하지 않는다.
+      - if: env.TARGET == 'production'
+        run: npm ci && npx prisma migrate deploy
+        env:
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      - run: npm install -g vercel@69.5.1
+      - run: vercel pull --yes --environment=$TARGET
+      - run: vercel build ${{ env.TARGET == 'production' && '--prod' || '' }}
+      - id: deploy
+        run: echo "url=$(vercel deploy --prebuilt ${{ env.TARGET == 'production' && '--prod' || '' }})" >> "$GITHUB_OUTPUT"
+      - run: |
+          echo "Vercel $TARGET 배포: ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
