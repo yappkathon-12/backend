@@ -5,47 +5,58 @@ import type {
 } from '../../../../../core/application/tree/tree.service.js';
 import type { Tree } from '../../../../../core/domain/tree/repository/tree.repository.js';
 import { MAX_MEMBERS } from '../../../../../core/domain/tree/service/tree-policy.js';
+import { z } from 'zod';
+import { dateTime } from '../../../../support/rest/date-time.js';
 import {
-  type MemberResponse,
+  memberResponseSchema,
   toMemberResponse,
 } from '../../../member/dto/response/member.response.js';
 
-export interface TreeSummaryResponse {
-  id: string;
-  name: string;
-  date: string;
-  endsAt: string;
-  inviteCode: string;
-  ownerId: string;
-  isOpen: boolean;
-  memberCount: number;
-  maxMembers: number;
-  createdAt: string;
-}
+export const treeSummaryResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  date: z.string().describe('YYYY-12-24 또는 YYYY-12-25'),
+  endsAt: dateTime(),
+  inviteCode: z.string(),
+  ownerId: z.string(),
+  isOpen: z.boolean(),
+  memberCount: z.number().int(),
+  maxMembers: z.number().int(),
+  createdAt: dateTime(),
+});
 
-export interface TreeDetailResponse extends TreeSummaryResponse {
-  members: MemberResponse[];
-  me: MemberResponse;
-}
+export const treeDetailResponseSchema = treeSummaryResponseSchema.extend({
+  members: z.array(memberResponseSchema),
+  me: memberResponseSchema,
+});
 
-/** 비멤버에게는 이름·날짜·인원수만 */
-export interface InvitePreviewResponse {
-  name: string;
-  date: string;
-  memberCount: number;
-  maxMembers: number;
-  isFull: boolean;
-  isOpen: boolean;
-  /** 이미 참여했으면 트리 id (→ 트리 홈으로 바로 이동), 아니면 null */
-  joinedTreeId: string | null;
-}
+export const invitePreviewResponseSchema = z
+  .object({
+    name: z.string(),
+    date: z.string(),
+    memberCount: z.number().int(),
+    maxMembers: z.number().int(),
+    isFull: z.boolean(),
+    isOpen: z.boolean(),
+    joinedTreeId: z
+      .string()
+      .nullable()
+      .describe(
+        '이미 참여했으면 트리 id (→ 트리 홈으로 바로 이동), 아니면 null',
+      ),
+  })
+  .describe('비멤버에게는 이름·날짜·인원수만');
 
-export interface JoinResponse {
-  tree: TreeSummaryResponse;
-  member: MemberResponse;
-  /** 이미 멤버였으면 false */
-  joined: boolean;
-}
+export const joinResponseSchema = z.object({
+  tree: treeSummaryResponseSchema,
+  member: memberResponseSchema,
+  joined: z.boolean().describe('이미 멤버였으면 false'),
+});
+
+export type TreeSummaryResponse = z.infer<typeof treeSummaryResponseSchema>;
+export type TreeDetailResponse = z.infer<typeof treeDetailResponseSchema>;
+export type InvitePreviewResponse = z.infer<typeof invitePreviewResponseSchema>;
+export type JoinResponse = z.infer<typeof joinResponseSchema>;
 
 export function toTreeSummary(tree: Tree): TreeSummaryResponse {
   return {

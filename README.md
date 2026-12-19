@@ -25,6 +25,8 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+**API 문서**: https://yappkathon-12.github.io/backend/ — `main` 이 운영에 배포될 때마다 코드에서 다시 생성된다. 로컬에서는 `npm run build && DATABASE_URL=postgresql://t:t@localhost:5432/t SUPABASE_URL=http://localhost:54321 npm run openapi -- site` 후 `site/index.html` (연결하지 않으므로 가짜 주소면 된다). 새 API 는 응답에 `@Api*Response({ standardSchema })` 를 붙여야 테스트가 통과한다.
+
 ## Project setup
 
 ```bash

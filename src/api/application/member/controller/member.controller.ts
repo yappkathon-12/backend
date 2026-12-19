@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { MemberService } from '../../../../core/application/member/member.service.js';
 import type { AuthUser } from '../../../support/auth/auth-user.js';
@@ -12,15 +13,19 @@ import {
   type MemberResponse,
   ORNAMENT_PALETTE,
   toMemberResponse,
+  memberListResponseSchema,
+  memberResponseSchema,
 } from '../dto/response/member.response.js';
 
 const treeIdSchema = z.uuid();
 
+@ApiTags('member')
 @Controller('trees/:treeId/members')
 export class MemberController {
   constructor(private readonly members: MemberService) {}
 
   /** 멤버 목록(범례) + 오너먼트 팔레트 */
+  @ApiOkResponse({ standardSchema: memberListResponseSchema })
   @Get()
   async list(
     @CurrentUser() user: AuthUser,
@@ -34,6 +39,7 @@ export class MemberController {
   }
 
   /** 내 오너먼트 색·모양 변경 */
+  @ApiOkResponse({ standardSchema: memberResponseSchema })
   @Patch('me/ornament')
   async updateMyOrnament(
     @CurrentUser() user: AuthUser,
